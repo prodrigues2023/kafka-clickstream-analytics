@@ -52,15 +52,17 @@ Com `make` instalado: `make up`, `make e2e`, `make failures`, `make clean`.
 
 ## O que foi verificado
 
-Resultados de [uma execução do CI](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47861007085) em um runner do GitHub, com taxas baixas. Mostram
+Resultados de [uma execução do CI](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47908388882) em um runner do GitHub, com taxas baixas. Mostram
 correção, não capacidade.
 
 | Verificação | Resultado |
 | --- | --- |
-| Duplicados, registros ruins, eventos atrasados e um bot | PASS: 59.989 eventos, 582 rejeições |
-| Um de 3 brokers parado por 20 s | Escritas continuaram a 1.987/s de 2.000/s; PASS depois |
-| ClickHouse parado e, em seguida, writer morto | PASS: 96.781 eventos, 915 rejeições |
-| Taxa alterada no console, de 1.000/s para 3.000/s | 1.002/s e depois 3.023/s confirmados; PASS |
+| Duplicados, registros ruins, eventos atrasados e um bot | PASS: 59.986 eventos, 583 rejeições |
+| Um de 3 brokers parado por 20 s | Escritas continuaram a 1.998/s de 2.000/s; PASS depois |
+| ClickHouse parado e, em seguida, writer morto | PASS: 104.382 eventos, 990 rejeições |
+| Taxa alterada no console, de 1.000/s para 3.000/s | 999/s e depois 2.925/s confirmados; PASS |
+| Os 3 brokers parados por 45 s | PASS: 183.772 eventos, nenhum abandonado ou incerto |
+| Schema Registry parado ao pedir uma execução | A execução começou quando ele voltou; PASS |
 
 PASS significa que os eventos armazenados, o total dos pedidos e as rejeições são iguais ao que o
 gerador registrou.
@@ -68,6 +70,11 @@ gerador registrou.
 ## Limites conhecidos
 
 - Com um broker fora, o console leva cerca de 5 s para responder, o timeout das consultas ao Kafka.
+- O produtor insiste por 120 s. Uma queda do Kafka mais longa perde eventos no gerador, que não tem
+  outbox; o manifesto os conta. Uma queda assim não foi testada.
+- Com o Kafka inacessível, parar uma execução espera os envios pendentes, por até 2 minutos.
+- Os erros do cliente Kafka são registrados sem limitação: a queda de 45 s gerou 621 linhas no gerador
+  e 1.234 no writer.
 - Somente para uso local: sem TLS, sem autenticação, portas presas em `127.0.0.1`.
 - No Docker Desktop do autor, compartilhado com outras cargas, o relógio dos containers saltou cerca
   de 3 minutos. O ritmo de envio e o gráfico ao vivo usam relógio monotônico; os horários dos eventos

@@ -52,21 +52,28 @@ With `make` installed: `make up`, `make e2e`, `make failures`, `make clean`.
 
 ## What has been checked
 
-Results of [one CI run](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47861007085) on a GitHub-hosted runner, at low rates. They show correctness, not
+Results of [one CI run](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47908388882) on a GitHub-hosted runner, at low rates. They show correctness, not
 capacity.
 
 | Check | Result |
 | --- | --- |
-| Duplicates, bad records, late events and a bot | PASS: 59,989 events, 582 rejections |
-| One of 3 brokers stopped for 20 s | Writes continued at 1,987/s of 2,000/s; PASS afterwards |
-| ClickHouse stopped, then the writer killed | PASS: 96,781 events, 915 rejections |
-| Rate changed in the console, from 1,000/s to 3,000/s | 1,002/s, then 3,023/s acknowledged; PASS |
+| Duplicates, bad records, late events and a bot | PASS: 59,986 events, 583 rejections |
+| One of 3 brokers stopped for 20 s | Writes continued at 1,998/s of 2,000/s; PASS afterwards |
+| ClickHouse stopped, then the writer killed | PASS: 104,382 events, 990 rejections |
+| Rate changed in the console, from 1,000/s to 3,000/s | 999/s, then 2,925/s acknowledged; PASS |
+| All 3 brokers stopped for 45 s | PASS: 183,772 events, none given up or unknown |
+| Schema Registry stopped when a run was requested | The run started once it returned; PASS |
 
 PASS means the stored events, the order total and the rejections equal what the generator recorded.
 
 ## Known limits
 
 - With a broker down, the console takes about 5 s to answer, the timeout of its Kafka requests.
+- The producer retries for 120 s. A longer Kafka outage loses events at the generator, which has no
+  outbox; the manifest counts them. Such an outage was not tested.
+- While Kafka is unreachable, stopping a run waits for the pending sends, up to 2 minutes.
+- Kafka client errors are logged without throttling: the 45 s outage wrote 621 lines in the generator
+  and 1,234 in the writer.
 - Local use only: no TLS, no authentication, ports bound to `127.0.0.1`.
 - On the author's Docker Desktop, shared with other workloads, the clock inside containers jumped by
   about 3 minutes. Pacing and the live chart use a monotonic clock; event times and the delay card

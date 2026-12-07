@@ -84,6 +84,18 @@ At 10,000 events/s.
 
 No send ended as unknown during the broker tests.
 
+### Every broker away
+
+Added after the measurements above, from [a CI run](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47908388882)
+of [scripts/failures.sh](../scripts/failures.sh) at 2,000 events/s, with `message.timeout.ms=120000`.
+
+| Failure | Observed |
+| --- | --- |
+| All 3 brokers stopped for 45 s | 183,772 events stored; none unknown or given up; 1,996/s afterwards |
+| Schema Registry stopped when a run was requested | The run started after it returned |
+
+An outage longer than the delivery timeout was not tested.
+
 ## What differs from a queue
 
 - **A dead consumer is not noticed at once.** Kafka keeps its partitions assigned until the session
