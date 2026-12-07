@@ -29,6 +29,9 @@ Compression will reduce this. By how much is not assumed here; it is measured.
   somewhat above 36 GiB, so plan for about 50 GiB free.
 - **The replay window is short at full load.** About 12 GiB of unique data at 25 MB/s is roughly
   8 minutes uncompressed. Replay demos run at lower rates or soon after the load.
+- **The local default is a quarter of this.** The compose file uses 256 MiB per partition and
+  64 MiB segments, about 9 GiB across replicas, with a replay window of about 2 minutes at 50,000/s.
+  The figures above apply when the larger sizes are set ([topics](./contracts/topics.md)).
 - **The analytics store needs its own expiry.** Raw rows expire after a provisional 24 hours.
 
 ## Partition count

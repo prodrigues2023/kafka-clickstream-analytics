@@ -30,7 +30,9 @@ TTL toDateTime(occurred_at) + INTERVAL 24 HOUR;
 A duplicate has the same `run_id`, `event_type`, `occurred_at` and `event_id`, so it falls in the
 same partition and sorting key and can be replaced.
 
-Duplicates disappear only when ClickHouse merges parts. **Exact numbers require `FINAL`:**
+Copies that arrive in the same insert block are usually collapsed at insert time. Copies in
+different blocks stay until ClickHouse merges parts. So the raw row count says little about how many
+duplicates were sent. **Exact numbers require `FINAL`:**
 
 ```sql
 SELECT event_type, count() AS events, sum(amount_cents) AS amount_cents

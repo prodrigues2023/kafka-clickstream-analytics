@@ -17,6 +17,11 @@ producers do not register schemas on their own.
 
 Sizes and retention are provisional ([capacity model](../capacity-model.md)).
 
+The compose file starts `clickstream.events` smaller, with 256 MiB per partition and 64 MiB
+segments, so that it fits a machine that is also doing other work. Set `RETENTION_BYTES=1073741824`
+and `SEGMENT_BYTES=268435456` before the first start for the sizes in the table. Existing topics are
+not changed.
+
 Schema subject: `clickstream.events-value`.
 
 ## Producer

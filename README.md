@@ -3,16 +3,19 @@
 > Simulated e-commerce traffic through Apache Kafka at tens of thousands of events per second,
 > with the behaviour under load and failure measured rather than claimed.
 
-[![Phase](https://img.shields.io/badge/phase-2%20contracts-blue)](./ROADMAP.md)
+[![ci](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml)
+[![Phase](https://img.shields.io/badge/phase-3%20implementation-blue)](./ROADMAP.md)
 [![ADRs](https://img.shields.io/badge/ADRs-7-green)](./docs/adr)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](./LICENSE)
 
 **Português:** [README.pt-BR.md](./README.pt-BR.md)
 
-**Status:** design and contracts. There is no code to run yet, and no performance number here is a
-measurement.
+**Status:** the reference implementation runs and is checked by CI. High throughput has **not** been
+measured yet; that is Milestone 4.
 
-## What it will show
+![Console during a run](./docs/images/console-running.png)
+
+## What it shows
 
 - A load generator with adjustable rate and scenarios: flash sale, bot, duplicates, bad records
 - A 3-broker Kafka cluster, 12 partitions, keyed by visitor session
@@ -22,6 +25,44 @@ measurement.
 - A reconciliation that checks what arrived against what was sent
 
 **Target:** 50,000 events/s sustained, 100,000 peak on a laptop. To be measured.
+
+## Run it
+
+Needs Docker with Compose. The memory limits of the containers add up to about 7.5 GB, so check what
+else is running on the machine first.
+
+```sh
+docker compose up -d --build
+```
+
+Open http://localhost:8080, choose a rate and press **Start run**. After **Stop**, press
+**Check this run** to reconcile it. `docker compose down -v` removes everything, data included.
+
+With `make` installed: `make up`, `make e2e`, `make failures`, `make clean`.
+
+![Console after reconciliation](./docs/images/console-reconciled.png)
+
+## What has been checked
+
+Results of [one CI run](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/runs/47861007085) on a GitHub-hosted runner, at low rates. They show correctness, not
+capacity.
+
+| Check | Result |
+| --- | --- |
+| Duplicates, bad records, late events and a bot | PASS: 59,989 events, 582 rejections |
+| One of 3 brokers stopped for 20 s | Writes continued at 1,987/s of 2,000/s; PASS afterwards |
+| ClickHouse stopped, then the writer killed | PASS: 96,781 events, 915 rejections |
+| Rate changed in the console, from 1,000/s to 3,000/s | 1,002/s, then 3,023/s acknowledged; PASS |
+
+PASS means the stored events, the order total and the rejections equal what the generator recorded.
+
+## Known limits
+
+- With a broker down, the console takes about 5 s to answer, the timeout of its Kafka requests.
+- Local use only: no TLS, no authentication, ports bound to `127.0.0.1`.
+- On the author's Docker Desktop, shared with other workloads, the clock inside containers jumped by
+  about 3 minutes. Pacing and the live chart use a monotonic clock; event times and the delay card
+  still depend on the wall clock.
 
 ## Read in this order
 

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka Clickstream Analytics</title>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%; --card: 0 0% 100%; --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%; --border: 240 5.9% 90%; --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --destructive: 0 72% 51%; --success: 142 71% 35%; --warning: 35 92% 40%; --chart: 174 83% 32%; --radius: .625rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%; --card: 240 6% 10%; --muted: 240 3.7% 15.9%;
+      --muted-foreground: 240 5% 64.9%; --border: 240 3.7% 16.9%; --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --destructive: 0 72% 60%; --success: 142 60% 50%; --warning: 38 92% 58%; --chart: 174 70% 42%;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: hsl(var(--background)); color: hsl(var(--foreground));
+    font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 24px 48px; }
+  h1 { font-size: 17px; margin: 0; } h2 { font-size: 14px; margin: 0 0 2px; }
+  .sub { color: hsl(var(--muted-foreground)); font-size: 12.5px; margin: 0 0 12px; }
+  .card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius); padding: 16px 18px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+  .btn { height: 34px; padding: 0 13px; border-radius: 8px; border: 1px solid hsl(var(--border));
+    background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-weight: 500; cursor: pointer; }
+  .btn.primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
+  .btn.on { border-color: hsl(var(--warning)); color: hsl(var(--warning)); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  input[type=range] { width: 220px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .kpi .lab { font-size: 12px; color: hsl(var(--muted-foreground)); }
+  .kpi .val { font-size: 27px; font-weight: 650; line-height: 1.3; }
+  .cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 14px; }
+  svg { width: 100%; height: 190px; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: right; font-weight: 500; color: hsl(var(--muted-foreground)); font-size: 12px; padding: 5px 8px; }
+  td { text-align: right; padding: 7px 8px; border-top: 1px solid hsl(var(--border)); }
+  th:first-child, td:first-child { text-align: left; }
+  .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 130px; }
+  .bar { background: hsl(var(--chart)); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .plabels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; text-align: center;
+    font-size: 11px; color: hsl(var(--muted-foreground)); }
+  .badge { display: inline-block; border-radius: 999px; padding: 1px 10px; font-weight: 650; font-size: 12px; border: 1px solid currentColor; }
+  .PASS { color: hsl(var(--success)); } .FAIL { color: hsl(var(--destructive)); }
+  .PENDING, .INCONCLUSIVE { color: hsl(var(--warning)); }
+  #errors { color: hsl(var(--destructive)); font-size: 12.5px; min-height: 18px; }
+  @media (max-width: 860px) { .kpis { grid-template-columns: 1fr 1fr; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kafka Clickstream Analytics</h1>
+  <p class="sub">Simulated store traffic · 3 brokers · 12 partitions · <span id="runLabel">no run yet</span></p>
+
+  <div class="controls">
+    <button class="btn primary" id="start">Start run</button>
+    <button class="btn" id="stop" disabled>Stop</button>
+    <label>Rate <input type="range" id="rate" min="500" max="60000" step="500" value="5000">
+      <b class="num" id="rateValue"></b></label>
+  </div>
+  <div class="controls" id="scenarios">
+    <span class="sub" style="margin:0">Scenarios (30 s):</span>
+    <button class="btn" data-type="flash_sale" disabled>Flash sale</button>
+    <button class="btn" data-type="bot" disabled>Bot (hot partition)</button>
+    <button class="btn" data-type="duplicates" disabled>Duplicates</button>
+    <button class="btn" data-type="malformed" disabled>Bad records</button>
+    <button class="btn" data-type="late_events" disabled>Late events</button>
+  </div>
+  <div id="errors"></div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="lab">Requested events/s</div><div class="val num" id="target">0</div></div>
+    <div class="card kpi"><div class="lab">Acknowledged by Kafka/s</div><div class="val num" id="achieved">0</div></div>
+    <div class="card kpi"><div class="lab">Writer lag (records)</div><div class="val num" id="lag">–</div></div>
+    <div class="card kpi"><div class="lab">Delay to ClickHouse, p95</div><div class="val num" id="delay">–</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Live throughput</h2>
+      <p class="sub">live-metrics consumer group, last 60 s. Approximate: may include duplicates.</p>
+      <svg id="chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card">
+      <h2>Purchase funnel</h2>
+      <p class="sub">ClickHouse, this run, duplicates removed.</p>
+      <table><thead><tr><th>Step</th><th>Events</th><th>Value</th></tr></thead><tbody id="funnel"></tbody></table>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Writer lag by partition</h2>
+      <p class="sub">One tall bar means a hot partition; more consumers will not drain it.</p>
+      <div class="bars" id="bars"></div><div class="plabels" id="plabels"></div>
+    </div>
+    <div class="card">
+      <h2>Reconciliation</h2>
+      <p class="sub">Compares what Kafka acknowledged with what was stored and rejected.</p>
+      <button class="btn" id="reconcile" disabled>Check this run</button>
+      <p id="verdict"></p>
+      <table id="checks"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const steps = ['page_view', 'product_view', 'add_to_cart', 'checkout_started', 'order_placed'];
+let runId = localStorage.getItem('runId') || '';
+let running = false;
+
+async function send(method, url, body) {
+  const response = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined });
+  if (!response.ok) $('errors').textContent = `${method} ${url}: ${response.status} ${await response.text()}`;
+  return response;
+}
+
+function drawChart(series) {
+  const max = Math.max(...series, 10);
+  const points = series.map((v, i) => `${(i / (series.length - 1)) * 600},${180 - (v / max) * 160}`).join(' ');
+  $('chart').innerHTML =
+    `<line x1="0" y1="180" x2="600" y2="180" stroke="hsl(var(--border))"/>` +
+    `<polyline points="${points}" fill="none" stroke="hsl(var(--chart))" stroke-width="2" vector-effect="non-scaling-stroke"/>` +
+    `<text x="4" y="14" font-size="11" fill="hsl(var(--muted-foreground))">peak ${fmt(max)}/s</text>`;
+}
+
+function render(data) {
+  const g = data.generator || {};
+  running = g.state === 'running';
+  if (g.runId && g.runId !== runId) { runId = g.runId; localStorage.setItem('runId', runId); }
+  $('runLabel').textContent = runId ? `run ${runId.slice(0, 8)} (${running ? 'sending' : 'finished'})` : 'no run yet';
+  $('start').disabled = running;
+  $('stop').disabled = !running;
+  $('reconcile').disabled = !runId || running;
+  for (const button of document.querySelectorAll('#scenarios button')) {
+    button.disabled = !running;
+    button.classList.toggle('on', (g.scenarios || []).includes(button.dataset.type));
+  }
+  $('target').textContent = fmt(g.targetRate || 0);
+  $('achieved').textContent = fmt(g.achievedRate || 0);
+  $('lag').textContent = data.lag ? fmt(data.lag.reduce((sum, p) => sum + p.lag, 0)) : '–';
+  $('delay').textContent = data.delay && data.delay.samples > 0 ? `${fmt(data.delay.p95)} ms` : '–';
+  drawChart(data.live);
+
+  const rows = Object.fromEntries((data.funnel || []).map(r => [r.event_type, r]));
+  $('funnel').innerHTML = steps.map(step => {
+    const row = rows[step];
+    const money = row && row.amount_cents ? '$' + fmt(row.amount_cents / 100) : '';
+    return `<tr><td>${step}</td><td class="num">${row ? fmt(row.events) : '0'}</td><td class="num">${money}</td></tr>`;
+  }).join('');
+
+  if (data.lag) {
+    const max = Math.max(...data.lag.map(p => p.lag), 1);
+    $('bars').innerHTML = data.lag.map(p => `<div class="bar" style="height:${(p.lag / max) * 100}%" title="partition ${p.partition}: ${p.lag}"></div>`).join('');
+    $('plabels').innerHTML = data.lag.map(p => `<span>${p.partition}</span>`).join('');
+  }
+  $('errors').textContent = data.errors.join(' · ');
+}
+
+async function refresh() {
+  try {
+    const response = await fetch('/api/overview' + (runId ? `?runId=${runId}` : ''));
+    render(await response.json());
+  } catch (error) {
+    $('errors').textContent = `console unreachable: ${error.message}`;
+  }
+  setTimeout(refresh, 2000);
+}
+
+$('rate').oninput = () => $('rateValue').textContent = fmt($('rate').value) + '/s';
+$('rate').onchange = () => { if (running) send('PATCH', '/api/runs/current', { rate: +$('rate').value }); };
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  $('verdict').textContent = '';
+  $('checks').innerHTML = '';
+  const response = await send('POST', '/api/runs', { seed: 42, rate: +$('rate').value, workers: 4 });
+  if (response.ok) { runId = (await response.json()).runId; localStorage.setItem('runId', runId); }
+};
+$('stop').onclick = () => send('POST', '/api/runs/current/stop');
+for (const button of document.querySelectorAll('#scenarios button'))
+  button.onclick = () => send('POST', '/api/runs/current/scenarios', { type: button.dataset.type, durationSeconds: 30 });
+$('reconcile').onclick = async () => {
+  $('verdict').textContent = 'checking…';
+  const response = await send('GET', `/api/runs/${runId}/reconciliation`);
+  if (!response.ok) { $('verdict').textContent = ''; return; }
+  const report = await response.json();
+  $('verdict').innerHTML = `<span class="badge ${report.verdict}">${report.verdict}</span> ${report.reason}`;
+  $('checks').innerHTML = '<thead><tr><th>Check</th><th>Stored</th><th>Expected</th></tr></thead><tbody>' +
+    report.checks.map(c => `<tr><td>${c.name}</td><td class="num">${fmt(c.actual)}</td>
+      <td class="num">${c.min === c.max ? fmt(c.min) : fmt(c.min) + ' – ' + fmt(c.max)}</td></tr>`).join('') + '</tbody>';
+};
+
+$('rate').oninput();
+refresh();
+</script>
+</body>
+</html>

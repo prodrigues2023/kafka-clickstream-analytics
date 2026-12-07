@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Clickstream.Tests --nologo
+
+  stack:
+    needs: unit
+    # Pinned: the browser used below must support the runner's Ubuntu release.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the browser
+        run: |
+          {
+            npm install --no-save --no-package-lock playwright@1.55.0 &&
+            npx playwright install --with-deps chromium
+          } > install.log 2>&1 || {
+            echo "::error title=browser install::$(tail -8 install.log | cut -c1-200 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          }
+      - name: Start the stack
+        run: make up
+      - name: End to end
+        run: make e2e
+      - name: Failures
+        run: make failures
+      - name: Console in a browser
+        run: node scripts/ui-check.mjs
+      - name: Report logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          for service in setup generator writer dashboard kafka-1 schema-registry clickhouse; do
+            tail=$(docker compose logs --no-color --tail 15 "$service" 2>&1 | cut -c1-200 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=logs $service::$tail"
+          done

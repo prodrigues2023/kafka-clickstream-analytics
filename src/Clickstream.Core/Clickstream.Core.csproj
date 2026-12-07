@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Apache.Avro" Version="1.12.2" />
+    <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract file is the only copy of the schema. -->
+    <EmbeddedResource Include="..\..\docs\contracts\schemas\clickstream-event.avsc" LogicalName="clickstream-event.avsc" />
+  </ItemGroup>
+</Project>

@@ -19,14 +19,18 @@ numbers are still estimates.
 
 **Exit criteria:** producer and consumers could be built independently and agree.
 
-## Milestone 3 — Implementation
+## Milestone 3 — Implementation — done
 
-`make up` starts the cluster, generator, both consumers, ClickHouse and the console.
+`make up` (or `docker compose up -d --build`) starts the cluster, generator, both consumers,
+ClickHouse and the console.
 
 **Exit criteria:** a reader changes the rate in the console, sees throughput and lag respond, and
 the reconciliation of that run passes.
 
 ## Milestone 4 — Load and failure tests
+
+CI already checks that a broker loss and a writer crash lose and double count nothing, at low rates.
+This milestone measures those cases under load.
 
 | Test | Question answered |
 | --- | --- |
