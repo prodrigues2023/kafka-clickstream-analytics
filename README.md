@@ -3,13 +3,13 @@
 > Simulated e-commerce traffic through Apache Kafka at tens of thousands of events per second,
 > with the behaviour under load and failure measured rather than claimed.
 
-[![Phase](https://img.shields.io/badge/phase-1%20design-blue)](./ROADMAP.md)
-[![ADRs](https://img.shields.io/badge/ADRs-6-green)](./docs/adr)
+[![Phase](https://img.shields.io/badge/phase-2%20contracts-blue)](./ROADMAP.md)
+[![ADRs](https://img.shields.io/badge/ADRs-7-green)](./docs/adr)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](./LICENSE)
 
 **Português:** [README.pt-BR.md](./README.pt-BR.md)
 
-**Status:** design only. There is no code to run yet, and no performance number here is a
+**Status:** design and contracts. There is no code to run yet, and no performance number here is a
 measurement.
 
 ## What it will show
@@ -32,6 +32,7 @@ measurement.
 | [Data flow](./docs/diagrams/data-flow.md) | Components and the write path |
 | [Load generator](./docs/load-generator.md) | Simulation, scenarios and known answers |
 | [Capacity model](./docs/capacity-model.md) | Estimates and their consequences |
+| [Contracts](./docs/contracts) | Schema, topics, table, generator API, reconciliation |
 | [Decisions](./docs/adr) | Why each choice was made |
 | [Roadmap](./ROADMAP.md) | Four milestones |
 

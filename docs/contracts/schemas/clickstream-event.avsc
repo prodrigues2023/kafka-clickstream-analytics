@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "ClickstreamEvent",
+  "namespace": "clickstream.v1",
+  "doc": "One visitor action. Field rules per event_type are in docs/contracts/event-schema.md.",
+  "fields": [
+    { "name": "event_id", "type": "string", "doc": "UUID, unique per event. A duplicate send repeats it." },
+    { "name": "run_id", "type": "string", "doc": "Generator run that produced the event." },
+    { "name": "event_type", "type": "string" },
+    { "name": "session_id", "type": "string", "doc": "Also the Kafka record key." },
+    { "name": "visitor_id", "type": "string" },
+    { "name": "sequence", "type": "long", "doc": "Position within the session, starting at 1." },
+    { "name": "occurred_at", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "page", "type": "string" },
+    { "name": "product_id", "type": ["null", "string"], "default": null },
+    { "name": "quantity", "type": ["null", "int"], "default": null },
+    { "name": "amount_cents", "type": ["null", "long"], "default": null },
+    { "name": "order_id", "type": ["null", "string"], "default": null }
+  ]
+}

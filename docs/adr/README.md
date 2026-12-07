@@ -8,4 +8,4 @@
 | [0004](./0004-delivery-guarantees.md) | At-least-once delivery with deduplication | Accepted |
 | [0005](./0005-clickhouse-analytics-store.md) | ClickHouse as the analytics store | Accepted |
 | [0006](./0006-dotnet-and-confluent-client.md) | .NET 10 with Confluent.Kafka, used directly | Accepted |
-| 0007 | Event format and schema evolution | Planned — Milestone 2 |
+| [0007](./0007-avro-and-schema-registry.md) | Avro with Schema Registry | Accepted |

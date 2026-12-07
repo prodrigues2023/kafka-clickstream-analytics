@@ -5,7 +5,8 @@ measurements.
 
 ## Assumptions
 
-- Average event: about 500 bytes of JSON, before compression
+- Average event: 500 bytes before compression. This is a deliberately high figure for Avro
+  ([ADR-0007](./adr/0007-avro-and-schema-registry.md))
 - Target: 50,000 events/s sustained, 100,000 events/s peak
 - 12 partitions, replication factor 3
 

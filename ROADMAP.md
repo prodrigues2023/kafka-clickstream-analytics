@@ -7,14 +7,15 @@ Context, Kafka primer, load generator design, capacity model, data flow, ADR-000
 **Exit criteria:** a reader can explain how an event travels, what happens on a crash, and which
 numbers are still estimates.
 
-## Milestone 2 — Contracts
+## Milestone 2 — Contracts — done
 
 | Deliverable | Content |
 | --- | --- |
-| Event schema | Fields, types and validation rules for each event type |
-| Topic specification | Names, partitions, replication, retention, DLQ record headers |
-| Run manifest and control API | What the generator records and how the console drives it |
-| ADR-0007 | Event format and schema evolution (JSON with schema, Avro or Protobuf) |
+| [Event schema](./docs/contracts/event-schema.md) | Avro schema, field rules per event type, evolution rules |
+| [Topics](./docs/contracts/topics.md) | Topic and client settings, retry or reject, DLQ headers |
+| [Analytics table](./docs/contracts/analytics-table.md) | ClickHouse table and how to read it exactly |
+| [Generator API](./docs/contracts/generator-api.md) and [run manifest](./docs/contracts/run-manifest.md) | Control and reconciliation |
+| [ADR-0007](./docs/adr/0007-avro-and-schema-registry.md) | Avro with Schema Registry |
 
 **Exit criteria:** producer and consumers could be built independently and agree.
 

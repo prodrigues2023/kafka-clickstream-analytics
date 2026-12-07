@@ -3,13 +3,13 @@
 > Tráfego simulado de e-commerce passando pelo Apache Kafka a dezenas de milhares de eventos por
 > segundo, com o comportamento sob carga e falha medido em vez de apenas afirmado.
 
-[![Fase](https://img.shields.io/badge/fase-1%20design-blue)](./ROADMAP.md)
-[![ADRs](https://img.shields.io/badge/ADRs-6-green)](./docs/adr)
+[![Fase](https://img.shields.io/badge/fase-2%20contratos-blue)](./ROADMAP.md)
+[![ADRs](https://img.shields.io/badge/ADRs-7-green)](./docs/adr)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](./LICENSE)
 
 **English:** [README.md](./README.md)
 
-**Status:** apenas design. Ainda não há código para rodar, e nenhum número de desempenho aqui é
+**Status:** design e contratos. Ainda não há código para rodar, e nenhum número de desempenho aqui é
 uma medição.
 
 ## O que vai mostrar
@@ -32,6 +32,7 @@ uma medição.
 | [Fluxo de dados](./docs/diagrams/data-flow.md) | Componentes e caminho de escrita |
 | [Gerador de carga](./docs/load-generator.md) | Simulação, cenários e respostas conhecidas |
 | [Modelo de capacidade](./docs/capacity-model.md) | Estimativas e suas consequências |
+| [Contratos](./docs/contracts) | Schema, tópicos, tabela, API do gerador, reconciliação |
 | [Decisões](./docs/adr) | O porquê de cada escolha |
 | [Roadmap](./ROADMAP.md) | Quatro milestones |
 

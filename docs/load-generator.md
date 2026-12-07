@@ -18,8 +18,8 @@ Most sessions stop early. Product popularity is skewed (a few products get most 
 | Control | Meaning |
 | --- | --- |
 | Target rate | Events per second, changeable while running |
-| Seed | Same seed and settings give the same events in the same order, per instance |
-| Instances | Several generators run side by side when one is not enough |
+| Seed | Same seed and settings give the same events in the same order, per worker |
+| Workers | Parallel producers inside one generator process |
 
 Timestamps are taken from the clock, so they differ between runs. Everything else repeats.
 
@@ -30,7 +30,7 @@ Timestamps are taken from the clock, so they differ between runs. Everything els
 | Flash sale | Rate jumps 10x for a period | Lag builds and drains; effect of adding consumers |
 | Bot | One session emits a large share of all events | A hot partition, which more consumers cannot fix |
 | Duplicates | Some events are sent twice with the same `event_id` | Deduplication |
-| Malformed | Some records fail validation | Dead-letter topic |
+| Malformed | Some records are undecodable bytes, others decode but break a rule | Dead-letter topic |
 | Late events | Some events carry an old timestamp | Aggregation by event time, not arrival time |
 
 ## Known answers

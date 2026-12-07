@@ -16,6 +16,9 @@ graph LR
     ch --> rec
     dlq --> rec
     ui -->|"rate and scenarios"| gen
+    reg["Schema Registry"] -.-> gen
+    reg -.-> w
+    reg -.-> l
 ```
 
 The two groups are independent. If `warehouse-writer` falls behind, `live-metrics` is unaffected,
