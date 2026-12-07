@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+
+.env
+.env.*
+!.env.example
+
+data/
+*.log
