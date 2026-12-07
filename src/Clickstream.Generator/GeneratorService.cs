@@ -44,6 +44,9 @@ public sealed class Run
 public sealed class GeneratorService(ILogger<GeneratorService> log) : IHostedService
 {
     public const int MaxRate = 200_000;
+    private static readonly TimeSpan RegistryBudget = TimeSpan.FromSeconds(45);
+    // How long the client keeps retrying a send. Retries inside the client keep order and add no duplicates.
+    private static readonly int DeliveryTimeoutMs = int.Parse(Settings.Get("PRODUCER_DELIVERY_TIMEOUT_MS", "120000"));
 
     private readonly SchemaRegistry _registry = new(Settings.SchemaRegistryHttp());
     private readonly string _directory = Settings.Get("MANIFEST_DIR", "manifests");
@@ -76,7 +79,9 @@ public sealed class GeneratorService(ILogger<GeneratorService> log) : IHostedSer
             {
                 RunId = runId,
                 Manifest = new ManifestRecorder(manifest),
-                SchemaId = await _registry.LookupIdAsync(Topics.Subject, ct),
+                SchemaId = await Backoff.RetryTransientAsync(
+                    () => _registry.LookupIdAsync(Topics.Subject, ct), RegistryBudget,
+                    ex => log.LogWarning("schema id lookup failed, retrying: {Message}", ex.Message), ct),
                 Rate = request.Rate,
             };
             _run = run;
@@ -161,8 +166,10 @@ public sealed class GeneratorService(ILogger<GeneratorService> log) : IHostedSer
             Partitioner = Confluent.Kafka.Partitioner.Murmur2Random,
             CompressionType = Enum.Parse<CompressionType>(Settings.Get("PRODUCER_COMPRESSION", "lz4"), ignoreCase: true),
             LingerMs = int.Parse(Settings.Get("PRODUCER_LINGER_MS", "20")),
-            MessageTimeoutMs = 30_000,
-        }).Build();
+            MessageTimeoutMs = DeliveryTimeoutMs,
+        })
+        .SetErrorHandler((_, error) => log.KafkaError("generator-producer", error))
+        .Build();
 
         void Send(RecordKind kind, ClickEvent? e, Message<string, byte[]> message, bool duplicate)
         {
@@ -238,8 +245,10 @@ public sealed class GeneratorService(ILogger<GeneratorService> log) : IHostedSer
             Thread.Sleep(5);
         }
 
-        producer.Flush(TimeSpan.FromSeconds(30));
+        // Long enough for every pending send to be answered, even if the cluster is away right now.
+        var flush = TimeSpan.FromMilliseconds(DeliveryTimeoutMs) + TimeSpan.FromSeconds(5);
+        producer.Flush(flush);
         while (duplicates.TryDequeue(out var copy)) Send(RecordKind.DuplicateCopy, null, copy, false);
-        producer.Flush(TimeSpan.FromSeconds(10));
+        producer.Flush(flush);
     }
 }

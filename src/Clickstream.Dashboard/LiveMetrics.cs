@@ -40,7 +40,9 @@ public sealed class LiveMetrics(ILogger<LiveMetrics> log) : BackgroundService
             GroupId = Topics.LiveGroup,
             AutoOffsetReset = AutoOffsetReset.Latest,
             PartitionAssignmentStrategy = PartitionAssignmentStrategy.CooperativeSticky,
-        }).Build();
+        })
+        .SetErrorHandler((_, error) => log.KafkaError("live-metrics", error))
+        .Build();
         consumer.Subscribe(Topics.Events);
 
         long second = 0, count = 0;
@@ -62,7 +64,7 @@ public sealed class LiveMetrics(ILogger<LiveMetrics> log) : BackgroundService
                 if (result.Ok) _perSecond[second] = ++count;
                 else Interlocked.Increment(ref _skipped);
             }
-            catch (Exception ex) when (ex is TransientException or ConsumeException)
+            catch (Exception ex) when (ex is TransientException or ConsumeException { Error.IsFatal: false })
             {
                 log.LogWarning("live metrics: {Message}", ex.Message);
                 ct.WaitHandle.WaitOne(1000);

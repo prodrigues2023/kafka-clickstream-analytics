@@ -101,10 +101,12 @@ services:
       PRODUCER_ACKS: ${PRODUCER_ACKS:-all}
       PRODUCER_COMPRESSION: ${PRODUCER_COMPRESSION:-lz4}
       PRODUCER_LINGER_MS: ${PRODUCER_LINGER_MS:-20}
+      PRODUCER_DELIVERY_TIMEOUT_MS: ${PRODUCER_DELIVERY_TIMEOUT_MS:-120000}
     volumes:
       - manifests:/data
     ports:
       - "127.0.0.1:8090:8080"
+    restart: unless-stopped
     depends_on:
       setup: { condition: service_completed_successfully }
 
@@ -126,6 +128,7 @@ services:
       GENERATOR_URL: http://generator:8080
     ports:
       - "127.0.0.1:8080:8080"
+    restart: unless-stopped
     depends_on:
       setup: { condition: service_completed_successfully }
 

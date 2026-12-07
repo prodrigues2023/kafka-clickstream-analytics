@@ -31,6 +31,8 @@ public sealed class RunManifest
     public DateTime? StoppedAt { get; set; }
     public AcknowledgedCounts Acknowledged { get; set; } = new();
     public UnknownCounts Unknown { get; set; } = new();
+    /// <summary>Events the client gave up on and knows are not in the log.</summary>
+    public long NotWritten { get; set; }
     public long DuplicateCopiesSent { get; set; }
     public MalformedCounts MalformedSent { get; set; } = new();
 }
@@ -74,7 +76,11 @@ public sealed class ManifestRecorder(RunManifest manifest)
                 else if (kind is RecordKind.Undecodable or RecordKind.Invalid) AddUnknown(0, 0, 0, 1);
                 return;
             }
-            if (delivery != Delivery.Acknowledged) return;
+            if (delivery == Delivery.NotWritten)
+            {
+                if (kind == RecordKind.Event) manifest.NotWritten++;
+                return;
+            }
 
             switch (kind)
             {

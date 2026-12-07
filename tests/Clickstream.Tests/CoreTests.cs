@@ -125,6 +125,48 @@ public class CoreTests
             (manifest.Unknown.Events, manifest.Unknown.OrderEvents, manifest.Unknown.OrderAmountCents, manifest.Unknown.Malformed));
     }
 
+    [Fact]
+    public void Events_the_client_gave_up_on_are_counted_apart()
+    {
+        var manifest = new RunManifest();
+        var recorder = new ManifestRecorder(manifest);
+        var e = Simulate(1, 1)[0];
+
+        recorder.Sending(RecordKind.Event, e);
+        recorder.Delivered(RecordKind.Event, e, Delivery.NotWritten);
+        recorder.Close(RunStatus.Stopped, Now);
+
+        Assert.Equal((1, 0, 0), (manifest.NotWritten, manifest.Acknowledged.Events, manifest.Unknown.Events));
+    }
+
+    private sealed class Answer(System.Net.HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(status));
+    }
+
+    private static Task<int> Lookup(System.Net.HttpStatusCode status) =>
+        new SchemaRegistry(new HttpClient(new Answer(status)) { BaseAddress = new Uri("http://registry/") })
+            .LookupIdAsync("subject", default);
+
+    [Fact]
+    public async Task A_registry_server_error_is_transient_and_a_missing_subject_is_not()
+    {
+        await Assert.ThrowsAsync<TransientException>(() => Lookup(System.Net.HttpStatusCode.ServiceUnavailable));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Lookup(System.Net.HttpStatusCode.NotFound));
+    }
+
+    [Fact]
+    public async Task Backoff_repeats_transient_failures_until_success_or_the_budget()
+    {
+        var calls = 0;
+        Task<int> FailsOnce() => ++calls == 1 ? throw new TransientException("down") : Task.FromResult(calls);
+
+        Assert.Equal(2, await Backoff.RetryTransientAsync(FailsOnce, TimeSpan.FromSeconds(5), _ => { }, default));
+        await Assert.ThrowsAsync<TransientException>(() => Backoff.RetryTransientAsync<int>(
+            () => throw new TransientException("down"), TimeSpan.Zero, _ => { }, default));
+    }
+
     private static RunManifest Closed() => new()
     {
         Status = RunStatus.Completed,

@@ -11,7 +11,8 @@ builder.Services.AddSingleton(_ => Settings.ClickHouse());
 builder.Services.AddSingleton(_ => new HttpClient
 {
     BaseAddress = new Uri(Settings.Get("GENERATOR_URL", "http://localhost:8090") + "/"),
-    Timeout = TimeSpan.FromSeconds(60),
+    // A stop during a Kafka outage waits for the pending sends (up to the delivery timeout).
+    Timeout = TimeSpan.FromSeconds(300),
 });
 var app = builder.Build();
 

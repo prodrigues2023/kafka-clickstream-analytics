@@ -33,9 +33,15 @@ Schema subject: `clickstream.events-value`.
 | `partitioner` | `murmur2_random` | [ADR-0003](../adr/0003-partitioning-by-session.md) |
 | `compression.type` | `lz4` | [Measured](../results.md#producer-settings) |
 | `linger.ms` | 20 | [Measured](../results.md#producer-settings); added delay not measured |
+| `message.timeout.ms` | 120000 | How long the client retries a send before giving up |
 
 When the client's local queue is full, the producer waits and retries. It never drops an event
 silently.
+
+The application does not send a failed event again. The client already retries until
+`message.timeout.ms`, keeping the order within a session and adding no duplicates; a resend from the
+application would guarantee neither. An outage longer than that is reported in the run manifest as
+`notWritten` or `unknown`.
 
 ## Consumer groups
 
@@ -59,8 +65,14 @@ When partitions are revoked, it drops their unwritten records; the new owner rea
 | ClickHouse unavailable | Retry the batch; pause the partitions; store no offsets |
 | Schema Registry unavailable | Retry. This is **not** a bad record |
 | DLQ write fails | Retry; store no offsets |
+| Schema Registry unavailable when a run starts | Retry for up to 45 s, then answer `503` |
+| Passing consume error | Log it and keep consuming |
+| Fatal client error | The process ends and its restart policy starts a new one |
 
 Rejecting a record because a dependency is down would turn an outage into data loss.
+
+Connection errors are not handled in code: the client reconnects by itself. Every Kafka client logs
+them as `kafka <client>: <code>: <reason>`.
 
 ## Dead-letter record
 

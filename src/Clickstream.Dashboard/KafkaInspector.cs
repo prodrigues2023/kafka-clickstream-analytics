@@ -7,12 +7,20 @@ namespace Clickstream.Dashboard;
 
 public sealed record PartitionLag(int Partition, long Lag, long EndOffset);
 
-public sealed class KafkaInspector : IDisposable
+public sealed class KafkaInspector(ILogger<KafkaInspector> log) : IDisposable
 {
-    private readonly IAdminClient _admin = CreateAdmin();
+    private IAdminClient? _shared;
+    private readonly object _gate = new();
 
-    private static IAdminClient CreateAdmin() =>
-        new AdminClientBuilder(new AdminClientConfig { BootstrapServers = Settings.Kafka }).Build();
+    private IAdminClient Shared
+    {
+        get { lock (_gate) return _shared ??= CreateAdmin(); }
+    }
+
+    private IAdminClient CreateAdmin() =>
+        new AdminClientBuilder(new AdminClientConfig { BootstrapServers = Settings.Kafka })
+            .SetErrorHandler((_, error) => log.KafkaError("console-admin", error))
+            .Build();
 
     private static readonly TopicPartition[] Partitions =
         Enumerable.Range(0, 12).Select(p => new TopicPartition(Topics.Events, p)).ToArray();
@@ -25,7 +33,7 @@ public sealed class KafkaInspector : IDisposable
     {
         try
         {
-            return await ReadLagAsync(_admin, group);
+            return await ReadLagAsync(Shared, group);
         }
         catch (ListOffsetsException)
         {
@@ -84,7 +92,9 @@ public sealed class KafkaInspector : IDisposable
             GroupId = $"reconciliation-{Guid.NewGuid()}",
             EnableAutoCommit = false,
             EnablePartitionEof = true,
-        }).Build();
+        })
+        .SetErrorHandler((_, error) => log.KafkaError("console-reconciliation", error))
+        .Build();
         consumer.Assign(Enumerable.Range(0, 3).Select(p => new TopicPartitionOffset(Topics.DeadLetter, p, Offset.Beginning)));
 
         var seen = new HashSet<(string, string)>();
@@ -110,5 +120,5 @@ public sealed class KafkaInspector : IDisposable
     private static string Header(Headers headers, string name) =>
         headers.TryGetLastBytes(name, out var bytes) ? Encoding.UTF8.GetString(bytes) : "";
 
-    public void Dispose() => _admin.Dispose();
+    public void Dispose() => _shared?.Dispose();
 }

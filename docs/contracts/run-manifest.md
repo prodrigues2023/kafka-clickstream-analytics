@@ -22,6 +22,7 @@
     "orderAmountCents": 184500
   },
   "unknown": { "events": 0, "orderEvents": 0, "orderAmountCents": 0, "malformed": 0 },
+  "notWritten": 0,
   "duplicateCopiesSent": 5,
   "malformedSent": { "undecodable": 2, "invalid": 3 }
 }
@@ -33,6 +34,7 @@ The numbers above are an illustration, not a result.
 | --- | --- |
 | `acknowledged` | Distinct valid events Kafka confirmed. Excludes extra copies and broken records |
 | `unknown` | Sends with no definite answer; they may or may not be in the log |
+| `notWritten` | Events the client gave up on and knows are not in the log. Not part of any check: it shows loss at the producer |
 | `duplicateCopiesSent` | Extra copies, on top of `acknowledged` |
 | `malformedSent` | Broken records Kafka confirmed |
 | `status` | `running`, `completed`, `stopped` or `failed` |

@@ -113,10 +113,20 @@ public sealed class SchemaRegistry(HttpClient http) : ISchemaSource
 
     private async Task<int> PostSchemaAsync(string path, CancellationToken ct)
     {
-        using var response = await http.PostAsJsonAsync(path, new { schema = AvroCodec.SchemaJson }, ct);
-        response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-        return body.GetProperty("id").GetInt32();
+        try
+        {
+            using var response = await http.PostAsJsonAsync(path, new { schema = AvroCodec.SchemaJson }, ct);
+            if ((int)response.StatusCode >= 500)
+                throw new TransientException($"schema registry returned {(int)response.StatusCode}");
+            response.EnsureSuccessStatusCode(); // a 4xx answer will not change by asking again
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            return body.GetProperty("id").GetInt32();
+        }
+        catch (Exception ex) when (ex is HttpRequestException { StatusCode: null }
+            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new TransientException("schema registry unavailable", ex);
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+using Clickstream.Core;
 using Clickstream.Generator;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,7 +25,15 @@ app.MapPost("/api/runs", async (StartRequest request, GeneratorService generator
     if (request.Rate is < 1 or > GeneratorService.MaxRate) return Results.BadRequest("rate must be 1 to 200000");
     if (request.Workers is < 1 or > 32) return Results.BadRequest("workers must be 1 to 32");
     if (request.DurationSeconds is < 1) return Results.BadRequest("durationSeconds must be positive");
-    var run = await generator.StartRunAsync(request, ct);
+    Run? run;
+    try
+    {
+        run = await generator.StartRunAsync(request, ct);
+    }
+    catch (TransientException ex)
+    {
+        return Results.Text(ex.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
     return run is null
         ? Results.Conflict("a run is already active")
         : Results.Created($"/api/runs/{run.RunId}/manifest", new { runId = run.RunId });

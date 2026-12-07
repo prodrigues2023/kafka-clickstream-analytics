@@ -29,7 +29,9 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
         using var deadLetters = new ProducerBuilder<byte[], byte[]>(new ProducerConfig
         {
             BootstrapServers = Settings.Kafka, Acks = Acks.All, EnableIdempotence = true, MessageTimeoutMs = 30_000,
-        }).Build();
+        })
+        .SetErrorHandler((_, error) => log.KafkaError("writer-dead-letters", error))
+        .Build();
 
         using var consumer = new ConsumerBuilder<byte[], byte[]>(new ConsumerConfig
         {
@@ -40,6 +42,7 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
             EnableAutoCommit = true,
             EnableAutoOffsetStore = false,
         })
+        .SetErrorHandler((_, error) => log.KafkaError("writer-consumer", error))
         // Unwritten records of a partition we no longer own are dropped; the new owner reads them.
         .SetPartitionsRevokedHandler((_, partitions) => Drop(partitions.Select(p => p.TopicPartition)))
         .SetPartitionsLostHandler((_, partitions) => Drop(partitions.Select(p => p.TopicPartition)))
@@ -51,7 +54,7 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
         {
             while (!ct.IsCancellationRequested)
             {
-                var record = consumer.Consume(TimeSpan.FromMilliseconds(100));
+                var record = Poll(consumer);
                 if (record is not null)
                 {
                     if (_batch.Count == 0) age.Restart();
@@ -68,6 +71,24 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
         finally
         {
             consumer.Close();
+        }
+    }
+
+    /// <summary>
+    /// A passing consume error is logged and the loop goes on. A fatal one ends the process, and the
+    /// container's restart policy starts a new client.
+    /// </summary>
+    private ConsumeResult<byte[], byte[]>? Poll(IConsumer<byte[], byte[]> consumer)
+    {
+        try
+        {
+            return consumer.Consume(TimeSpan.FromMilliseconds(100));
+        }
+        catch (ConsumeException ex) when (!ex.Error.IsFatal)
+        {
+            log.LogWarning("consume failed, continuing: {Code}: {Reason}", ex.Error.Code, ex.Error.Reason);
+            Thread.Sleep(500);
+            return null;
         }
     }
 
@@ -100,7 +121,7 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
                 var wait = Stopwatch.StartNew();
                 while (wait.Elapsed < delay && !ct.IsCancellationRequested)
                 {
-                    var unexpected = consumer.Consume(TimeSpan.FromMilliseconds(100));
+                    var unexpected = Poll(consumer);
                     if (unexpected is not null)
                     {
                         // a newly assigned partition: rewind and pause it too

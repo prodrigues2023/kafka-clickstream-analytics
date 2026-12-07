@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Apache.Avro" Version="1.12.2" />
     <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
     <!-- The contract file is the only copy of the schema. -->
