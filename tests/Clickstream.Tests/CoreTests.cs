@@ -38,6 +38,18 @@ public class CoreTests
     }
 
     [Fact]
+    public void All_workers_of_a_run_feed_one_bot_session()
+    {
+        var events = Enumerable.Range(0, 4)
+            .Select(worker => new FunnelSimulator(worker, "run-1").NextBot(Now))
+            .ToList();
+
+        Assert.Single(events.Select(e => e.SessionId).Distinct());
+        Assert.Equal(4, events.Select(e => e.Sequence).Distinct().Count());
+        Assert.All(events, e => Assert.Null(EventValidator.Validate(e, Now)));
+    }
+
+    [Fact]
     public void Sequence_increases_by_one_within_each_session()
     {
         foreach (var session in Simulate(2, 10_000).GroupBy(e => e.SessionId))

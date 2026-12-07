@@ -151,14 +151,16 @@ public sealed class GeneratorService(ILogger<GeneratorService> log) : IHostedSer
         var duplicates = new ConcurrentQueue<Message<string, byte[]>>();
         var headers = new Headers { { "run_id", Encoding.UTF8.GetBytes(run.RunId) } };
 
+        // Overridable so the load tests can compare them; the defaults are the contract.
+        var acks = Settings.Get("PRODUCER_ACKS", "all") switch { "0" => Acks.None, "1" => Acks.Leader, _ => Acks.All };
         using var producer = new ProducerBuilder<string, byte[]>(new ProducerConfig
         {
             BootstrapServers = Settings.Kafka,
-            Acks = Acks.All,
-            EnableIdempotence = true,
+            Acks = acks,
+            EnableIdempotence = acks == Acks.All,
             Partitioner = Confluent.Kafka.Partitioner.Murmur2Random,
-            CompressionType = CompressionType.Lz4,
-            LingerMs = 20,
+            CompressionType = Enum.Parse<CompressionType>(Settings.Get("PRODUCER_COMPRESSION", "lz4"), ignoreCase: true),
+            LingerMs = int.Parse(Settings.Get("PRODUCER_LINGER_MS", "20")),
             MessageTimeoutMs = 30_000,
         }).Build();
 

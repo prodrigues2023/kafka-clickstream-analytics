@@ -1,0 +1,23 @@
+name: load
+
+# Milestone 4 measurements. Not part of every push: run it by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [sustained, producer, scaling, failures]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the stack
+        run: docker compose up -d --build
+      - name: Measure ${{ matrix.experiment }}
+        run: python3 scripts/load.py ${{ matrix.experiment }}

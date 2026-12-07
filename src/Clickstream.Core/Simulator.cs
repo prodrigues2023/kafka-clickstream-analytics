@@ -12,15 +12,13 @@ public sealed class FunnelSimulator
     private readonly Random _random;
     private readonly string _runId;
     private readonly Session[] _sessions = new Session[ActiveSessions];
-    private readonly string _botSession;
-    private long _botSequence;
+    private static long _botSequence; // shared: every worker feeds the same bot session
 
     public FunnelSimulator(int seed, string runId)
     {
         _random = new Random(seed);
         _runId = runId;
         for (var i = 0; i < _sessions.Length; i++) _sessions[i] = NewSession();
-        _botSession = $"bot-{seed}";
     }
 
     public ClickEvent Next(DateTime nowUtc)
@@ -61,9 +59,10 @@ public sealed class FunnelSimulator
         return e;
     }
 
-    /// <summary>One very active session, for the hot-partition scenario.</summary>
+    /// <summary>One very active session per run, for the hot-partition scenario.</summary>
     public ClickEvent NextBot(DateTime nowUtc) => new(
-        Guid.NewGuid().ToString(), _runId, EventTypes.PageView, _botSession, "bot", ++_botSequence, nowUtc, "/");
+        Guid.NewGuid().ToString(), _runId, EventTypes.PageView, $"bot-{_runId}", "bot",
+        Interlocked.Increment(ref _botSequence), nowUtc, "/");
 
     private string? Advance(string current)
     {

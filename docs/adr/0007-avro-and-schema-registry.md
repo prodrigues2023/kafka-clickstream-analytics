@@ -34,5 +34,5 @@ what a Kafka environment commonly uses.
 Avro tooling for .NET is less comfortable than Protobuf's. Schema Registry is under the Confluent
 Community License, which is free to use here but is not an open-source licence in the OSI sense.
 
-The [capacity model](../capacity-model.md) still assumes 500 bytes per event. Avro records should
-be smaller; the real size is measured in Milestone 4.
+The [capacity model](../capacity-model.md) assumed 500 bytes per event. Measured later: 249 bytes on
+disk without compression and 98 with lz4 ([results](../results.md)).

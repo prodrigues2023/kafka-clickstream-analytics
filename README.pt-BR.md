@@ -4,14 +4,21 @@
 > segundo, com o comportamento sob carga e falha medido em vez de apenas afirmado.
 
 [![ci](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml)
-[![Fase](https://img.shields.io/badge/fase-3%20implementa%C3%A7%C3%A3o-blue)](./ROADMAP.md)
+[![Fase](https://img.shields.io/badge/fase-4%20medido-blue)](./ROADMAP.md)
 [![ADRs](https://img.shields.io/badge/ADRs-7-green)](./docs/adr)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](./LICENSE)
 
 **English:** [README.md](./README.md)
 
-**Status:** a implementação de referência roda e é verificada pelo CI. O alto throughput **ainda não**
-foi medido; isso é o Milestone 4.
+**Status:** implementado, verificado pelo CI e medido em uma máquina pequena e compartilhada.
+[Resultados completos](./docs/results.md) (em inglês).
+
+| Medido em um runner do GitHub de 4 vCPU rodando tudo | |
+| --- | --- |
+| Maior taxa sustentada no pipeline inteiro, 5 minutos | 39.823 eventos/s, atraso p95 de 1,4 s |
+| Só gerador e brokers, configuração padrão | 149.515 eventos/s |
+| Um broker morto | Escritas pausaram até 6,5 a 8,5 s, nada perdido |
+| Um writer morto | Suas partições esperaram até 51,6 s, nada perdido nem contado em dobro |
 
 ![Console durante uma execução](./docs/images/console-running.png)
 
@@ -24,7 +31,8 @@ foi medido; isso é o Milestone 4.
 - Um console com throughput, consumer lag e o funil de compra
 - Uma reconciliação que confere o que chegou contra o que foi enviado
 
-**Meta:** 50.000 eventos/s sustentados e 100.000 de pico em um notebook. A medir.
+**Meta:** 50.000 eventos/s sustentados e 100.000 de pico. **Não demonstrada:** a maior taxa testada que
+se sustentou foi 40.000/s, e o degrau seguinte, 80.000/s, não.
 
 ## Como rodar
 
@@ -74,6 +82,7 @@ gerador registrou.
 | [Fluxo de dados](./docs/diagrams/data-flow.md) | Componentes e caminho de escrita |
 | [Gerador de carga](./docs/load-generator.md) | Simulação, cenários e respostas conhecidas |
 | [Modelo de capacidade](./docs/capacity-model.md) | Estimativas e suas consequências |
+| [Resultados](./docs/results.md) | Medições de carga e falha, com seus limites |
 | [Contratos](./docs/contracts) | Schema, tópicos, tabela, API do gerador, reconciliação |
 | [Decisões](./docs/adr) | O porquê de cada escolha |
 | [Roadmap](./ROADMAP.md) | Quatro milestones |

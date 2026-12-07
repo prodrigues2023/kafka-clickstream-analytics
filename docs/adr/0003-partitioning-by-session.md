@@ -17,7 +17,7 @@ Options considered:
 
 ## Decision
 
-The key is `session_id`, on a topic with 12 partitions (provisional, see
+The key is `session_id`, on a topic with 12 partitions (provisional: other counts were not tried, see
 [capacity-model.md](../capacity-model.md)).
 
 The .NET client is built on librdkafka, whose default partitioner differs from the Java client's.

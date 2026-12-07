@@ -14,6 +14,8 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
 {
     private const int MaxBatch = 10_000;
     private static readonly TimeSpan MaxBatchAge = TimeSpan.FromSeconds(1);
+    // A different group replays the retained log from the start.
+    private static readonly string Group = Settings.Get("WRITER_GROUP", Topics.WriterGroup);
 
     private readonly RecordDecoder _decoder = new(new SchemaRegistry(Settings.SchemaRegistryHttp()));
     private readonly ClickHouse _clickHouse = Settings.ClickHouse();
@@ -32,7 +34,7 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
         using var consumer = new ConsumerBuilder<byte[], byte[]>(new ConsumerConfig
         {
             BootstrapServers = Settings.Kafka,
-            GroupId = Topics.WriterGroup,
+            GroupId = Group,
             AutoOffsetReset = AutoOffsetReset.Earliest,
             PartitionAssignmentStrategy = PartitionAssignmentStrategy.CooperativeSticky,
             EnableAutoCommit = true,
@@ -137,7 +139,7 @@ public sealed class WarehouseWriter(ILogger<WarehouseWriter> log) : BackgroundSe
         Add("dlq.source.topic", source.Topic);
         Add("dlq.source.partition", source.Partition.Value.ToString(CultureInfo.InvariantCulture));
         Add("dlq.source.offset", source.Offset.Value.ToString(CultureInfo.InvariantCulture));
-        Add("dlq.consumer.group", Topics.WriterGroup);
+        Add("dlq.consumer.group", Group);
         Add("dlq.failed_at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         return new() { Key = source.Message.Key, Value = source.Message.Value, Headers = headers };
     }

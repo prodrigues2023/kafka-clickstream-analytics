@@ -1,7 +1,14 @@
 # Capacity model
 
-Everything here is an **estimate made before building**. Milestone 4 replaces it with
-measurements.
+The volumes below are **estimates made before building**, kept for comparison. The
+[measurements](./results.md) replace the event size.
+
+## Measured event size
+
+On disk, per replica: 249 bytes without compression, **98 with lz4** (the default), 62 with zstd.
+At 50,000/s with lz4 that is about 4.9 MB/s, or 53 GB per hour with 3 replicas, a fifth of the
+estimate. The replay window at that rate is then about 11 minutes with the compose default and 44
+minutes with the larger sizes. These two windows are calculated, not observed.
 
 ## Assumptions
 

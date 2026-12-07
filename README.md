@@ -4,14 +4,21 @@
 > with the behaviour under load and failure measured rather than claimed.
 
 [![ci](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/prodrigues2023/kafka-clickstream-analytics/actions/workflows/ci.yml)
-[![Phase](https://img.shields.io/badge/phase-3%20implementation-blue)](./ROADMAP.md)
+[![Phase](https://img.shields.io/badge/phase-4%20measured-blue)](./ROADMAP.md)
 [![ADRs](https://img.shields.io/badge/ADRs-7-green)](./docs/adr)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](./LICENSE)
 
 **Português:** [README.pt-BR.md](./README.pt-BR.md)
 
-**Status:** the reference implementation runs and is checked by CI. High throughput has **not** been
-measured yet; that is Milestone 4.
+**Status:** implemented, checked by CI and measured on a small shared machine.
+[Full results](./docs/results.md).
+
+| Measured on a 4 vCPU GitHub runner running everything | |
+| --- | --- |
+| Highest rate that held, whole pipeline, 5 minutes | 39,823 events/s, p95 delay 1.4 s |
+| Producer and brokers alone, default settings | 149,515 events/s |
+| One broker killed | Writes paused up to 6.5 to 8.5 s, nothing lost |
+| One writer killed | Its partitions waited up to 51.6 s, nothing lost or double counted |
 
 ![Console during a run](./docs/images/console-running.png)
 
@@ -24,7 +31,8 @@ measured yet; that is Milestone 4.
 - A console with throughput, consumer lag and the purchase funnel
 - A reconciliation that checks what arrived against what was sent
 
-**Target:** 50,000 events/s sustained, 100,000 peak on a laptop. To be measured.
+**Target:** 50,000 events/s sustained, 100,000 peak. **Not demonstrated:** the highest rate tried that
+held was 40,000/s, and the next step, 80,000/s, did not.
 
 ## Run it
 
@@ -73,6 +81,7 @@ PASS means the stored events, the order total and the rejections equal what the 
 | [Data flow](./docs/diagrams/data-flow.md) | Components and the write path |
 | [Load generator](./docs/load-generator.md) | Simulation, scenarios and known answers |
 | [Capacity model](./docs/capacity-model.md) | Estimates and their consequences |
+| [Results](./docs/results.md) | Load and failure measurements, with their limits |
 | [Contracts](./docs/contracts) | Schema, topics, table, generator API, reconciliation |
 | [Decisions](./docs/adr) | Why each choice was made |
 | [Roadmap](./ROADMAP.md) | Four milestones |

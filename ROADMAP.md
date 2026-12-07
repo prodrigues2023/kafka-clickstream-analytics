@@ -27,10 +27,10 @@ ClickHouse and the console.
 **Exit criteria:** a reader changes the rate in the console, sees throughput and lag respond, and
 the reconciliation of that run passes.
 
-## Milestone 4 — Load and failure tests
+## Milestone 4 — Load and failure tests — done
 
-CI already checks that a broker loss and a writer crash lose and double count nothing, at low rates.
-This milestone measures those cases under load.
+Measured on GitHub-hosted runners: [results](./docs/results.md). The workflow
+[load.yml](./.github/workflows/load.yml) repeats them on demand.
 
 | Test | Question answered |
 | --- | --- |
@@ -44,3 +44,5 @@ This milestone measures those cases under load.
 
 **Exit criteria:** every provisional number is replaced by a measurement with its hardware, or is
 still marked provisional with the reason.
+
+The 50,000/s target was not demonstrated; 40,000/s held.

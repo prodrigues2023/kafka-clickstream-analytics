@@ -31,8 +31,8 @@ Schema subject: `clickstream.events-value`.
 | `acks` | `all` | [ADR-0004](../adr/0004-delivery-guarantees.md) |
 | `enable.idempotence` | `true` | Off by default in librdkafka |
 | `partitioner` | `murmur2_random` | [ADR-0003](../adr/0003-partitioning-by-session.md) |
-| `compression.type` | `lz4` | Provisional; compared in Milestone 4 |
-| `linger.ms` | 20 | Provisional; compared in Milestone 4 |
+| `compression.type` | `lz4` | [Measured](../results.md#producer-settings) |
+| `linger.ms` | 20 | [Measured](../results.md#producer-settings); added delay not measured |
 
 When the client's local queue is full, the producer waits and retries. It never drops an event
 silently.
@@ -47,7 +47,8 @@ silently.
 | Offset stored | After ClickHouse confirms the batch | When read |
 | Rejected records | Sent to the DLQ | Counted and skipped |
 
-The writer closes a batch at 10,000 records or 1 second, whichever comes first (provisional).
+The writer closes a batch at 10,000 records or 1 second, whichever comes first (provisional: other
+values were not tried).
 When partitions are revoked, it drops their unwritten records; the new owner reads them again.
 
 ## Failures: retry or reject

@@ -96,7 +96,7 @@
   <div class="cols">
     <div class="card">
       <h2>Writer lag by partition</h2>
-      <p class="sub">One tall bar means a hot partition; more consumers will not drain it.</p>
+      <p class="sub">One tall bar means a hot partition. Offsets are committed every 5 s, so records already stored can show as lag.</p>
       <div class="bars" id="bars"></div><div class="plabels" id="plabels"></div>
     </div>
     <div class="card">

@@ -98,6 +98,9 @@ services:
     environment:
       <<: *app-env
       MANIFEST_DIR: /data
+      PRODUCER_ACKS: ${PRODUCER_ACKS:-all}
+      PRODUCER_COMPRESSION: ${PRODUCER_COMPRESSION:-lz4}
+      PRODUCER_LINGER_MS: ${PRODUCER_LINGER_MS:-20}
     volumes:
       - manifests:/data
     ports:
@@ -108,7 +111,9 @@ services:
   writer:
     build: { context: ., args: { PROJECT: Clickstream.Writer } }
     mem_limit: 400m
-    environment: *app-env
+    environment:
+      <<: *app-env
+      WRITER_GROUP: ${WRITER_GROUP:-warehouse-writer}
     restart: unless-stopped
     depends_on:
       setup: { condition: service_completed_successfully }
